@@ -1,0 +1,76 @@
+# Memory-optimized override for Azure for Students free-tier 1 GiB RAM VM (Standard_B2ats_v2).
+# Pairs with a persistent 4 GiB swapfile on the free P6 64 GiB Premium SSD.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.azure-free.yml up -d --build
+
+services:
+  postgres:
+    command:
+      [
+        "postgres",
+        "-c", "shared_buffers=64MB",
+        "-c", "work_mem=4MB",
+        "-c", "maintenance_work_mem=32MB",
+        "-c", "effective_cache_size=128MB",
+        "-c", "max_connections=25",
+      ]
+    cpus: "0.5"
+    mem_limit: 192m
+    mem_reservation: 96m
+
+  redis:
+    command:
+      [
+        "redis-server",
+        "--appendonly", "yes",
+        "--maxmemory", "64mb",
+        "--maxmemory-policy", "noeviction",
+      ]
+    cpus: "0.25"
+    mem_limit: 96m
+    mem_reservation: 32m
+
+  api:
+    command:
+      [
+        "uvicorn",
+        "app.main:app",
+        "--host", "0.0.0.0",
+        "--port", "8000",
+        "--workers", "1",
+        "--proxy-headers",
+      ]
+    cpus: "0.75"
+    mem_limit: 220m
+    mem_reservation: 110m
+
+  worker:
+    command:
+      [
+        "celery",
+        "-A", "app.workers.celery_app:celery_app",
+        "worker",
+        "-l", "info",
+        "--concurrency=1",
+        "-Q", "uploads,downloads,maintenance",
+      ]
+    environment:
+      WORKER_CONCURRENCY: "1"
+    cpus: "0.75"
+    mem_limit: 250m
+    mem_reservation: 100m
+
+  beat:
+    cpus: "0.15"
+    mem_limit: 120m
+    mem_reservation: 48m
+
+  frontend:
+    cpus: "0.25"
+    mem_limit: 48m
+    mem_reservation: 16m
+
+  caddy:
+    cpus: "0.25"
+    mem_limit: 64m
+    mem_reservation: 24m
