@@ -44,7 +44,7 @@ if docker volume inspect "${SESSIONS_VOL}" >/dev/null 2>&1; then
     -v "${SESSIONS_VOL}:/data/sessions:ro" \
     -v "${OUT_DIR}:/backup" \
     alpine:3.20 \
-    tar -czf /backup/sessions_data.tar.gz -C /data/sessions .
+    sh -c "tar -czf /backup/sessions_data.tar.gz -C /data/sessions . && chown $(id -u):$(id -g) /backup/sessions_data.tar.gz && chmod 600 /backup/sessions_data.tar.gz"
   (cd "${OUT_DIR}" && sha256sum postgres.dump sessions_data.tar.gz > SHA256SUMS)
 else
   echo "[backup] Volume ${SESSIONS_VOL} not found; skipping session archive."
