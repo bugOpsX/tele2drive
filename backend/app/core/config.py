@@ -56,7 +56,18 @@ class Settings(BaseSettings):
     s3_bucket: str = "tdrive-staging"
     s3_region: str = "us-east-1"
 
-    # Large file defaults (512 MiB retry-friendly default)
+    # Large file & browser upload defaults
+    # Browser resumable part size (16 MiB default, max 64 MiB — strictly below Caddy 128 MB cap)
+    upload_part_size_bytes: int = Field(
+        default=16 * 1024 * 1024,
+        ge=256 * 1024,
+        le=64 * 1024 * 1024,
+    )
+    max_upload_size_bytes: int = Field(
+        default=20 * 1024 * 1024 * 1024,
+        ge=1 * 1024 * 1024,
+    )
+    # 512 MiB retry-friendly default for Telegram splitting (Phase 6)
     default_chunk_size_bytes: int = Field(
         default=512 * 1024 * 1024,
         ge=1 * 1024 * 1024,

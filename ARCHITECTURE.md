@@ -51,16 +51,26 @@ Required implementation work in Phase 5:
 - `PUT /api/v1/uploads/{upload_id}/parts/{part_index}` streams `request.stream()` in fixed 1 MiB buffers directly to a temp file and atomically renames into place (no `await request.body()` loading whole parts into RAM).
 - `POST /api/v1/uploads/{upload_id}/complete` verifies every part exists and matches expected total size before enqueueing the Celery upload worker.
 
-## 6. Planned Phases
+## 6. Security Headers & Isolation (Phase 9)
+
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Referrer-Policy: no-referrer`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- `Cross-Origin-Opener-Policy: same-origin`
+- Strict `owner_id` filtering on every database query and WebSocket channel (`jobs:{owner_id}`).
+- `Content-Disposition` filename sanitization strips `"`, `\r`, `\n`, `;`, `/`, and `\`.
+
+## 7. Completed Phases (0–10)
 
 - Phase 0: Discovery and architecture (Completed)
-- Phase 1: Project foundation and infrastructure (Current)
-- Phase 2: Platform authentication and database
-- Phase 3: Telegram authentication and session management
-- Phase 4: Private channel management
-- Phase 5: Browser uploads and background queue
-- Phase 6: Large-file splitting and manifest system
-- Phase 7: File manager and downloads
-- Phase 8: Live progress and reliability
-- Phase 9: Security hardening and comprehensive testing
-- Phase 10: Production deployment and documentation
+- Phase 1: Project foundation and infrastructure (Completed)
+- Phase 2: Platform authentication and database (Completed)
+- Phase 3: Telegram authentication and session management (Completed)
+- Phase 4: Private channel management (Completed)
+- Phase 5: Browser uploads and background queue (Completed)
+- Phase 6: Large-file splitting and manifest system (Completed)
+- Phase 7: File manager and downloads (Completed)
+- Phase 8: Live progress and reliability (Completed)
+- Phase 9: Security hardening and comprehensive testing (Completed)
+- Phase 10: Production deployment and documentation (Completed)

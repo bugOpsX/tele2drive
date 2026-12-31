@@ -6,6 +6,8 @@ from app.core.security import (
     verify_token_hash,
 )
 from app.services.audit import _sanitize_details
+from app.services.uploads import UploadValidationError, sanitize_filename
+import pytest
 
 
 def test_argon2id_password_hashing() -> None:
@@ -44,3 +46,22 @@ def test_audit_details_redacts_sensitive_keys() -> None:
     assert cleaned["updated_fields"] == ["theme_preference"]
     for key in ("password", "api_hash", "session_string", "csrf_token"):
         assert cleaned[key] == "[REDACTED]"
+
+
+@pytest.mark.parametrize(
+    "raw,expected",
+    [
+        ("../../etc/passwd", "passwd"),
+        ("..\\..\\secret.txt", "secret.txt"),
+        ("normal\x00file.pdf", "normalfile.pdf"),
+        ("report\r\nInjected: header.bin", "reportInjected: header.bin"),
+    ],
+)
+def test_sanitize_filename_blocks_traversal_and_control_chars(raw: str, expected: str) -> None:
+    assert sanitize_filename(raw) == expected
+
+
+@pytest.mark.parametrize("bad_name", ["", "   ", ".", "..", "\x00\x01"])
+def test_sanitize_filename_rejects_empty(bad_name: str) -> None:
+    with pytest.raises(UploadValidationError):
+        sanitize_filename(bad_name)

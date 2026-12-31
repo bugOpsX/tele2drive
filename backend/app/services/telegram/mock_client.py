@@ -1,11 +1,17 @@
+from collections.abc import Callable
+from pathlib import Path
+
 from app.services.telegram.client import (
     TelegramAccountInfo,
+    TelegramChannelInfo,
     TelegramClientAdapter,
     TelegramCodeExpiredError,
     TelegramInvalidCodeError,
     TelegramInvalidPasswordError,
     TelegramPasswordNeededError,
     TelegramSendCodeResult,
+    TelegramServiceError,
+    TelegramUploadResult,
 )
 from app.services.telegram.limits import compute_max_upload_bytes
 
@@ -32,6 +38,10 @@ class MockTelegramClientAdapter(TelegramClientAdapter):
         self.tg_user_id = tg_user_id
         self.username = username
         self.logged_out_sessions: list[str] = []
+        self._next_channel_id = 1002003000
+        self.channels: dict[str, TelegramChannelInfo] = {}
+        self._next_message_id = 500
+        self.uploaded_files: dict[int, bytes] = {}
 
     def _info(self, session_string: str) -> TelegramAccountInfo:
         return TelegramAccountInfo(
@@ -71,3 +81,68 @@ class MockTelegramClientAdapter(TelegramClientAdapter):
 
     async def log_out(self, *, session_string: str) -> None:
         self.logged_out_sessions.append(session_string)
+
+    async def create_private_channel(
+        self, *, session_string: str, title: str, about: str
+    ) -> TelegramChannelInfo:
+        self._next_channel_id += 1
+        info = TelegramChannelInfo(
+            tg_channel_id=self._next_channel_id,
+            tg_access_hash=987654321,
+            title=title,
+            is_private=True,
+            can_post=True,
+            can_read=True,
+        )
+        self.channels[str(info.tg_channel_id)] = info
+        return info
+
+    async def inspect_channel(
+        self, *, session_string: str, identifier: str
+    ) -> TelegramChannelInfo:
+        key = identifier.strip()
+        if key in self.channels:
+            return self.channels[key]
+        raise TelegramServiceError("Mock channel not found.")
+
+    async def upload_file(
+        self,
+        *,
+        session_string: str,
+        tg_channel_id: int,
+        tg_access_hash: int | None,
+        file_path: Path,
+        filename: str,
+        caption: str = "",
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> TelegramUploadResult:
+        data = file_path.read_bytes()
+        self._next_message_id += 1
+        msg_id = self._next_message_id
+        self.uploaded_files[msg_id] = data
+        if progress_callback:
+            progress_callback(len(data), len(data))
+        return TelegramUploadResult(
+            tg_message_id=msg_id,
+            tg_document_id=msg_id * 10,
+            size_bytes=len(data),
+        )
+
+    async def download_message_media(
+        self,
+        *,
+        session_string: str,
+        tg_channel_id: int,
+        tg_access_hash: int | None,
+        tg_message_id: int,
+        dest_path: Path,
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> Path:
+        if tg_message_id not in self.uploaded_files:
+            raise TelegramServiceError(f"Mock message {tg_message_id} not found.")
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        data = self.uploaded_files[tg_message_id]
+        dest_path.write_bytes(data)
+        if progress_callback:
+            progress_callback(len(data), len(data))
+        return dest_path

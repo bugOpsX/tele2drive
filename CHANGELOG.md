@@ -33,3 +33,52 @@ All notable changes to Telegram Drive are documented in this file.
 - Added `/api/v1/telegram/*` endpoints (`status`, `auth/start`, `auth/verify-code`, `auth/verify-2fa`, `refresh-limits`, `disconnect`) with CSRF enforcement, rate limiting, and audit logging.
 - Built frontend 3-step **Telegram Connection** page (`TelegramPage.tsx`) with masked phone, Premium badge, detected limit display, refresh, and disconnect controls.
 - Added crypto unit tests and mock Telegram OTP/2FA integration tests (25/25 backend tests passing).
+
+### Phase 4 — Private Channel Management
+- Added `storage_channels` SQLAlchemy model and Alembic migration `0003_storage_channels`.
+- Extended `TelegramClientAdapter` / `TelethonClientAdapter` / `MockTelegramClientAdapter` with `create_private_channel` and `inspect_channel` (validates private channel status and posting permission).
+- Added `/api/v1/channels/*` endpoints (`GET`, `/create`, `/connect`, `/{id}/set-default`, `/{id}/verify`, `DELETE`) with CSRF enforcement, owner scoping, and audit logging.
+- Built `StorageChannelsPanel` integrated into the **Telegram Connection** page.
+- Added channel lifecycle & validation integration tests (26/26 backend tests passing).
+
+### Phase 5 — Browser Uploads and Background Queue
+- Added `folders`, `files`, `upload_sessions`, and `jobs` SQLAlchemy models and Alembic migration `0004_files_uploads_jobs`.
+- Added `upload_part_size_bytes` (`16 MiB` default, `64 MiB` max — kept strictly under Caddy's `128 MB` part limit) and `max_upload_size_bytes`.
+- Extended `LocalStagingBackend` with `write_async_stream`, streaming `assemble_and_hash` (bounded memory), and `delete_prefix`.
+- Extended `TelegramClientAdapter` / `TelethonClientAdapter` / `MockTelegramClientAdapter` with `upload_file`.
+- Implemented Celery upload worker (`app.workers.upload.process_upload_job`), `/api/v1/uploads/*` (init, status, stream part, complete, abort), and `/api/v1/jobs/*` (list, get, retry, cancel).
+- Built frontend **Upload Queue** page (`UploadsPage.tsx`) with multi-file resumable browser uploader and job polling.
+- Added upload-to-worker lifecycle integration test (27/27 backend tests passing).
+
+### Phase 6 — Large-File Splitting and Manifest System
+- Added `file_chunks` SQLAlchemy model and Alembic migration `0005_file_chunks`.
+- Added pure bounded-memory streaming `file_processing.py` (`sha256_file`, `split_file`, `reconstruct_file` with per-chunk and final SHA-256 verification).
+- Added Pydantic `ManifestV1` schema, serializer, and validator (`services/manifest.py`).
+- Updated `workers/upload.py` to split oversized files automatically, persist `file_chunks` immediately after each chunk succeeds (enabling resume-on-retry), upload `<filename>.tdrive-manifest.json` after all chunks succeed, and clean temporary staging files.
+- Added unit tests for streaming split/reconstruct/corruption detection and integration test for oversized chunked upload + retry resume + binary reconstruction (31/31 backend tests passing).
+
+### Phase 7 — File Manager and Downloads
+- Extended `TelegramClientAdapter` / `TelethonClientAdapter` / `MockTelegramClientAdapter` with `download_message_media`.
+- Implemented Celery download & reconstruction worker (`workers/download.py`) verifying per-chunk and final SHA-256 hashes before marking downloads ready.
+- Added `/api/v1/dashboard/summary`, `/api/v1/folders`, and `/api/v1/files` (list, search, detail, rename/move, soft-delete, enqueue download, streaming download with automatic post-delivery staging cleanup).
+- Built frontend **Dashboard**, **My Files**, **Folders**, **Download Queue**, and **Storage Overview** pages (strictly indexed metrics; no fabricated Telegram quota numbers).
+- Added end-to-end folder/file/dashboard/chunked-download integration test (32/32 backend tests passing, 3/3 frontend tests passing).
+
+### Phase 8 — Live Progress and Reliability
+- Added Redis Pub/Sub job event publisher (`services/events.py`) wired into upload and download workers.
+- Added authenticated WebSocket gateway `WS /api/v1/ws/jobs` (`api/v1/ws.py`) enforcing session cookie auth (`1008` on unauthenticated).
+- Replaced placeholder cleanup task in `workers/maintenance.py` with DB-aware reaping of expired open upload sessions and stale download staging directories.
+- Added auto-reconnecting `useJobEvents` WebSocket hook in the frontend shell for instant query invalidation across Dashboard, Files, Upload Queue, and Download Queue.
+- Added WebSocket auth, event publishing, and orphan cleanup tests (35/35 backend tests passing, 3/3 frontend tests passing).
+
+### Phase 9 — Security Hardening and Comprehensive Testing
+- Added `Permissions-Policy` and `Cross-Origin-Opener-Policy` security headers in `app/main.py`.
+- Hardened `Content-Disposition` filename sanitization in `files.py` against CRLF/header/path injection.
+- Added cross-owner isolation integration test (`test_owner_isolation.py`) covering files, folders, channels, uploads, jobs, and security headers.
+- Expanded `test_security_controls.py` with filename traversal/control-char sanitization tests.
+- Full verification passed: 45/45 backend tests, 3/3 frontend tests, frontend prod build, Compose dev/prod configs, `caddy validate`, shell syntax checks, and Git secret audit.
+
+### Phase 10 — Production Deployment and Documentation (`v1.0.0-mvp`)
+- Finalized `README.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_STATUS.md`, and `CHANGELOG.md` for the completed MVP.
+- Verified production deployment runbooks (`deployment/README.md`, `deployment/AZURE_DEPLOYMENT.md`), Compose overrides, Caddyfile, and backup/restore/health scripts.
+- Committed and pushed complete MVP cleanly to `https://github.com/bugOpsX/tele2drive`.

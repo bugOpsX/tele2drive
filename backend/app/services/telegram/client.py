@@ -1,5 +1,7 @@
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from app.core.config import get_settings
@@ -51,6 +53,23 @@ class TelegramAccountInfo:
     session_string: str
 
 
+@dataclass(frozen=True)
+class TelegramChannelInfo:
+    tg_channel_id: int
+    tg_access_hash: int | None
+    title: str
+    is_private: bool
+    can_post: bool
+    can_read: bool
+
+
+@dataclass(frozen=True)
+class TelegramUploadResult:
+    tg_message_id: int
+    tg_document_id: int | None
+    size_bytes: int
+
+
 class TelegramClientAdapter(ABC):
     """Abstraction over Telethon MTProto client so unit/integration tests use mocks."""
 
@@ -76,6 +95,45 @@ class TelegramClientAdapter(ABC):
 
     @abstractmethod
     async def log_out(self, *, session_string: str) -> None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def create_private_channel(
+        self, *, session_string: str, title: str, about: str
+    ) -> TelegramChannelInfo:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def inspect_channel(
+        self, *, session_string: str, identifier: str
+    ) -> TelegramChannelInfo:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def upload_file(
+        self,
+        *,
+        session_string: str,
+        tg_channel_id: int,
+        tg_access_hash: int | None,
+        file_path: Path,
+        filename: str,
+        caption: str = "",
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> TelegramUploadResult:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def download_message_media(
+        self,
+        *,
+        session_string: str,
+        tg_channel_id: int,
+        tg_access_hash: int | None,
+        tg_message_id: int,
+        dest_path: Path,
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> Path:
         raise NotImplementedError
 
 
@@ -221,5 +279,161 @@ class TelethonClientAdapter(TelegramClientAdapter):
         try:
             if await client.is_user_authorized():
                 await client.log_out()
+        finally:
+            await client.disconnect()
+
+    async def create_private_channel(
+        self, *, session_string: str, title: str, about: str
+    ) -> TelegramChannelInfo:
+        from telethon.errors import FloodWaitError
+        from telethon.tl.functions.channels import CreateChannelRequest
+
+        client = self._build_client(session_string)
+        await client.connect()
+        try:
+            result = await client(
+                CreateChannelRequest(
+                    title=title,
+                    about=about,
+                    broadcast=True,
+                    megagroup=False,
+                )
+            )
+            channel = result.chats[0]
+            return TelegramChannelInfo(
+                tg_channel_id=int(channel.id),
+                tg_access_hash=int(getattr(channel, "access_hash", 0)) or None,
+                title=str(getattr(channel, "title", title)),
+                is_private=not bool(getattr(channel, "username", None)),
+                can_post=True,
+                can_read=True,
+            )
+        except FloodWaitError as exc:
+            raise TelegramFloodWaitError(int(exc.seconds)) from exc
+        except Exception as exc:
+            raise TelegramServiceError("Could not create private Telegram channel.") from exc
+        finally:
+            await client.disconnect()
+
+    async def inspect_channel(
+        self, *, session_string: str, identifier: str
+    ) -> TelegramChannelInfo:
+        from telethon.errors import FloodWaitError
+        from telethon.tl.types import Channel
+
+        raw = identifier.strip()
+        target: int | str = int(raw) if raw.lstrip("-").isdigit() else raw
+
+        client = self._build_client(session_string)
+        await client.connect()
+        try:
+            entity = await client.get_entity(target)
+            if not isinstance(entity, Channel):
+                raise TelegramServiceError("Target must be a Telegram channel.")
+            is_private = not bool(getattr(entity, "username", None))
+            is_creator = bool(getattr(entity, "creator", False))
+            admin_rights = getattr(entity, "admin_rights", None)
+            can_post = is_creator or bool(getattr(admin_rights, "post_messages", False))
+            return TelegramChannelInfo(
+                tg_channel_id=int(entity.id),
+                tg_access_hash=int(getattr(entity, "access_hash", 0)) or None,
+                title=str(getattr(entity, "title", "Unnamed Channel")),
+                is_private=is_private,
+                can_post=can_post,
+                can_read=True,
+            )
+        except TelegramServiceError:
+            raise
+        except FloodWaitError as exc:
+            raise TelegramFloodWaitError(int(exc.seconds)) from exc
+        except Exception as exc:
+            raise TelegramServiceError("Could not access or verify the specified channel.") from exc
+        finally:
+            await client.disconnect()
+
+    async def upload_file(
+        self,
+        *,
+        session_string: str,
+        tg_channel_id: int,
+        tg_access_hash: int | None,
+        file_path: Path,
+        filename: str,
+        caption: str = "",
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> TelegramUploadResult:
+        from telethon.errors import FloodWaitError
+        from telethon.tl.types import InputPeerChannel
+
+        client = self._build_client(session_string)
+        await client.connect()
+        try:
+            target: Any
+            if tg_access_hash is not None:
+                target = InputPeerChannel(channel_id=tg_channel_id, access_hash=tg_access_hash)
+            else:
+                target = await client.get_entity(tg_channel_id)
+
+            message = await client.send_file(
+                target,
+                file=str(file_path),
+                caption=caption or filename,
+                force_document=True,
+                progress_callback=progress_callback,
+            )
+            doc = getattr(message, "document", None)
+            doc_id = int(getattr(doc, "id", 0)) or None
+            return TelegramUploadResult(
+                tg_message_id=int(message.id),
+                tg_document_id=doc_id,
+                size_bytes=file_path.stat().st_size,
+            )
+        except FloodWaitError as exc:
+            raise TelegramFloodWaitError(int(exc.seconds)) from exc
+        except Exception as exc:
+            raise TelegramServiceError("Failed to upload file to Telegram.") from exc
+        finally:
+            await client.disconnect()
+
+    async def download_message_media(
+        self,
+        *,
+        session_string: str,
+        tg_channel_id: int,
+        tg_access_hash: int | None,
+        tg_message_id: int,
+        dest_path: Path,
+        progress_callback: Callable[[int, int], None] | None = None,
+    ) -> Path:
+        from telethon.errors import FloodWaitError
+        from telethon.tl.types import InputPeerChannel
+
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        client = self._build_client(session_string)
+        await client.connect()
+        try:
+            target: Any
+            if tg_access_hash is not None:
+                target = InputPeerChannel(channel_id=tg_channel_id, access_hash=tg_access_hash)
+            else:
+                target = await client.get_entity(tg_channel_id)
+
+            msg = await client.get_messages(target, ids=tg_message_id)
+            if msg is None or not getattr(msg, "media", None):
+                raise TelegramServiceError(f"Telegram message {tg_message_id} or its media was not found.")
+            saved = await client.download_media(
+                msg,
+                file=str(dest_path),
+                progress_callback=progress_callback,
+            )
+            if not saved or not Path(saved).is_file():
+                raise TelegramServiceError(f"Failed to download media for message {tg_message_id}.")
+            return Path(saved)
+        except TelegramServiceError:
+            raise
+        except FloodWaitError as exc:
+            raise TelegramFloodWaitError(int(exc.seconds)) from exc
+        except Exception as exc:
+            raise TelegramServiceError("Failed to download file from Telegram.") from exc
         finally:
             await client.disconnect()

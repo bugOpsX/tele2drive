@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Activity,
   DownloadCloud,
   Files,
   FolderOpen,
@@ -16,10 +15,15 @@ import {
 import { useEffect, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { fetchAuthStatus, logoutOwner } from "./api/auth";
-import { fetchHealth } from "./api/health";
+import { useJobEvents } from "./hooks/useJobEvents";
 import { AuthPage } from "./pages/AuthPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { DownloadsPage } from "./pages/DownloadsPage";
+import { FilesPage } from "./pages/FilesPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StoragePage } from "./pages/StoragePage";
 import { TelegramPage } from "./pages/TelegramPage";
+import { UploadsPage } from "./pages/UploadsPage";
 
 const NAV_ITEMS = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -31,77 +35,6 @@ const NAV_ITEMS = [
   { to: "/telegram", label: "Telegram Connection", icon: Send },
   { to: "/settings", label: "Settings", icon: Settings },
 ];
-
-function StatusBadge({ label, ok }: { label: string; ok: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-        ok
-          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-          : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-      }`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-500"}`} />
-      {label}
-    </span>
-  );
-}
-
-function DashboardPlaceholder() {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["health"],
-    queryFn: fetchHealth,
-    retry: 1,
-    refetchInterval: 30_000,
-  });
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Platform authentication and database are active. Telegram linking and file storage arrive in Phases 3–7.
-        </p>
-      </div>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <Activity className="h-5 w-5 text-sky-600 dark:text-sky-400" />
-            <h2 className="text-base font-medium">Backend Service Health</h2>
-          </div>
-          {isLoading && <span className="text-xs text-slate-500">Checking...</span>}
-          {isError && <StatusBadge label="Unreachable" ok={false} />}
-          {data && <StatusBadge label={data.status === "ok" ? "Operational" : "Degraded"} ok={data.status === "ok"} />}
-        </div>
-
-        <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">API</dt>
-            <dd className="mt-1 text-sm font-semibold">{data ? data.environment : isError ? "offline" : "—"}</dd>
-          </div>
-          <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">PostgreSQL</dt>
-            <dd className="mt-1 text-sm font-semibold">{data ? data.database : isError ? "unavailable" : "—"}</dd>
-          </div>
-          <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
-            <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Redis</dt>
-            <dd className="mt-1 text-sm font-semibold">{data ? data.redis : isError ? "unavailable" : "—"}</dd>
-          </div>
-        </dl>
-      </div>
-    </div>
-  );
-}
-
-function SectionPlaceholder({ title, phaseNote }: { title: string; phaseNote: string }) {
-  return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 p-8 text-center dark:border-slate-700 dark:bg-slate-900/60">
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{phaseNote}</p>
-    </div>
-  );
-}
 
 export function App() {
   const location = useLocation();
@@ -120,6 +53,8 @@ export function App() {
     queryFn: fetchAuthStatus,
     retry: false,
   });
+
+  useJobEvents(Boolean(authStatus?.authenticated));
 
   if (authLoading) {
     return (
@@ -208,12 +143,12 @@ export function App() {
       <main className="flex-1 p-6 md:p-8">
         <div className="mx-auto max-w-5xl">
           <Routes>
-            <Route path="/" element={<DashboardPlaceholder />} />
-            <Route path="/files" element={<SectionPlaceholder title="My Files" phaseNote="Implemented in Phase 7." />} />
-            <Route path="/folders" element={<SectionPlaceholder title="Folders" phaseNote="Implemented in Phase 7." />} />
-            <Route path="/uploads" element={<SectionPlaceholder title="Upload Queue" phaseNote="Implemented in Phase 5 & 8." />} />
-            <Route path="/downloads" element={<SectionPlaceholder title="Download Queue" phaseNote="Implemented in Phase 7 & 8." />} />
-            <Route path="/storage" element={<SectionPlaceholder title="Storage Overview" phaseNote="Implemented in Phase 7." />} />
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/files" element={<FilesPage />} />
+            <Route path="/folders" element={<FilesPage foldersOnly />} />
+            <Route path="/uploads" element={<UploadsPage />} />
+            <Route path="/downloads" element={<DownloadsPage />} />
+            <Route path="/storage" element={<StoragePage />} />
             <Route path="/telegram" element={<TelegramPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Routes>

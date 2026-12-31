@@ -67,7 +67,26 @@ describe("App auth gating and shell", () => {
       "fetch",
       vi.fn().mockImplementation(async (url: string) => {
         if (url.includes("/api/v1/auth/status")) {
+          if (url.includes("/api/v1/dashboard/summary")) {
           return {
+            ok: true,
+            json: async () => ({
+              total_indexed_files: 0,
+              total_indexed_bytes: 0,
+              chunked_files_count: 0,
+              single_files_count: 0,
+              active_uploads: 0,
+              active_downloads: 0,
+              failed_jobs: 0,
+              telegram_connected: false,
+              telegram_is_premium: false,
+              telegram_max_upload_bytes: null,
+              default_channel_title: null,
+              recent_files: [],
+            }),
+          };
+        }
+        return {
             ok: true,
             json: async () => ({
               initialized: true,
@@ -80,6 +99,25 @@ describe("App auth gating and shell", () => {
                 created_at: "2026-12-31T00:00:00Z",
               },
               csrf_token: "test-csrf",
+            }),
+          };
+        }
+        if (url.includes("/api/v1/dashboard/summary")) {
+          return {
+            ok: true,
+            json: async () => ({
+              total_indexed_files: 0,
+              total_indexed_bytes: 0,
+              chunked_files_count: 0,
+              single_files_count: 0,
+              active_uploads: 0,
+              active_downloads: 0,
+              failed_jobs: 0,
+              telegram_connected: false,
+              telegram_is_premium: false,
+              telegram_max_upload_bytes: null,
+              default_channel_title: null,
+              recent_files: [],
             }),
           };
         }

@@ -8,7 +8,7 @@ celery_app = Celery(
     "telegram_drive",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["app.workers.maintenance"],
+    include=["app.workers.maintenance", "app.workers.upload", "app.workers.download"],
 )
 
 celery_app.conf.update(

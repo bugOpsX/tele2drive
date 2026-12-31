@@ -1,7 +1,8 @@
+import hashlib
 import os
 import shutil
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
 from app.core.config import get_settings
@@ -36,6 +37,24 @@ class StorageBackend(ABC):
 
     @abstractmethod
     def free_bytes(self) -> int:
+        raise NotImplementedError
+
+    @abstractmethod
+    def resolve_path(self, key: str) -> Path:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def write_async_stream(self, key: str, stream: AsyncIterator[bytes], max_bytes: int) -> int:
+        raise NotImplementedError
+
+    @abstractmethod
+    def assemble_and_hash(
+        self, part_keys: list[str], target_key: str, buffer_size: int = 1024 * 1024
+    ) -> tuple[int, str]:
+        raise NotImplementedError
+
+    @abstractmethod
+    def delete_prefix(self, prefix: str) -> int:
         raise NotImplementedError
 
 
@@ -89,6 +108,73 @@ class LocalStagingBackend(StorageBackend):
 
     def free_bytes(self) -> int:
         return shutil.disk_usage(self.base_path).free
+
+    def resolve_path(self, key: str) -> Path:
+        return self._resolve_key(key)
+
+    async def write_async_stream(self, key: str, stream: AsyncIterator[bytes], max_bytes: int) -> int:
+        target = self._resolve_key(key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = target.with_suffix(target.suffix + ".tmp")
+        written = 0
+        try:
+            with tmp_path.open("wb") as fh:
+                async for chunk in stream:
+                    if not chunk:
+                        continue
+                    written += len(chunk)
+                    if written > max_bytes:
+                        raise StagingStorageError("Upload part exceeds allowed maximum size.")
+                    fh.write(chunk)
+            tmp_path.replace(target)
+        except Exception:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+            raise
+        return written
+
+    def assemble_and_hash(
+        self, part_keys: list[str], target_key: str, buffer_size: int = 1024 * 1024
+    ) -> tuple[int, str]:
+        target = self._resolve_key(target_key)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        tmp_path = target.with_suffix(target.suffix + ".tmp")
+        digest = hashlib.sha256()
+        total = 0
+        try:
+            with tmp_path.open("wb") as out:
+                for pkey in part_keys:
+                    ppath = self._resolve_key(pkey)
+                    if not ppath.is_file():
+                        raise StagingStorageError(f"Missing staged part: {pkey!r}")
+                    with ppath.open("rb") as inp:
+                        while True:
+                            buf = inp.read(buffer_size)
+                            if not buf:
+                                break
+                            out.write(buf)
+                            digest.update(buf)
+                            total += len(buf)
+            tmp_path.replace(target)
+        except Exception:
+            if tmp_path.exists():
+                tmp_path.unlink(missing_ok=True)
+            raise
+        return total, digest.hexdigest()
+
+    def delete_prefix(self, prefix: str) -> int:
+        target = self._resolve_key(prefix)
+        removed = 0
+        if target.is_dir():
+            for path in list(target.rglob("*")):
+                if path.is_file():
+                    path.unlink(missing_ok=True)
+                    removed += 1
+            shutil.rmtree(target, ignore_errors=True)
+        elif target.is_file():
+            target.unlink(missing_ok=True)
+            removed = 1
+        return removed
 
 
 def get_staging_backend() -> StorageBackend:

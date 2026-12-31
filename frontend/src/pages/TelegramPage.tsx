@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, RefreshCw, Send, ShieldAlert, Unplug } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { ApiError } from "../api/client";
+import { StorageChannelsPanel } from "../components/StorageChannelsPanel";
 import {
   disconnectTelegram,
   fetchTelegramStatus,
@@ -152,7 +153,8 @@ export function TelegramPage() {
       )}
 
       {status?.connected && status.account ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="space-y-6">
+          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
@@ -201,6 +203,8 @@ export function TelegramPage() {
               <dd className="mt-1 text-sm font-semibold">{formatBytes(status.account.max_upload_bytes)} / file</dd>
             </div>
           </dl>
+          </div>
+          <StorageChannelsPanel />
         </div>
       ) : (
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
