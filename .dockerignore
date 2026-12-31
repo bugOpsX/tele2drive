@@ -1,0 +1,42 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Telegram sessions
+*.session
+*.session-journal
+sessions/
+
+# Git & docs
+.git/
+.gitignore
+*.md
+
+# Staging & temp
+staging/
+tmp/
+uploads_tmp/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.local
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store

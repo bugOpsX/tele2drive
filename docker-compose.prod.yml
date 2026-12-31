@@ -1,0 +1,91 @@
+# Production overrides for single-VPS deployment with Caddy HTTPS edge.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Caddy is the ONLY service exposing public ports (80 and 443).
+# PostgreSQL, Redis, API, and frontend stay strictly on internal Docker networks.
+
+services:
+  postgres:
+    restart: always
+    cpus: "1.0"
+    mem_limit: 1g
+    networks:
+      internal: {}
+
+  redis:
+    restart: always
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    cpus: "0.5"
+    mem_limit: 384m
+    networks:
+      internal: {}
+
+  api:
+    restart: always
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers"]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SESSION_COOKIE_SECURE: "true"
+    volumes:
+      - staging_data:/data/staging
+      - sessions_data:/data/sessions
+      - secrets_data:/data/secrets:ro
+    ports: !reset []
+    cpus: "1.0"
+    mem_limit: 1g
+
+  worker:
+    restart: always
+    volumes:
+      - staging_data:/data/staging
+      - sessions_data:/data/sessions
+      - secrets_data:/data/secrets:ro
+    cpus: "1.5"
+    mem_limit: 1536m
+
+  beat:
+    restart: always
+    volumes: []
+    cpus: "0.25"
+    mem_limit: 256m
+
+  frontend:
+    build:
+      context: ./frontend
+      target: prod
+      args:
+        VITE_API_BASE_URL: ""
+    restart: always
+    volumes: []
+    ports: !reset []
+    cpus: "0.5"
+    mem_limit: 256m
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN must be set in .env for production}
+      CADDY_EMAIL: ${CADDY_EMAIL:?CADDY_EMAIL must be set in .env for production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    depends_on:
+      api:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    cpus: "0.5"
+    mem_limit: 256m
+
+volumes:
+  caddy_data:
+  caddy_config:

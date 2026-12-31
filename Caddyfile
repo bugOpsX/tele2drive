@@ -1,0 +1,50 @@
+{
+	email {$CADDY_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip zstd
+
+	# Security headers at the edge
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	# Restrict standard API/JSON request bodies to 16MB.
+	# Individual resumable upload parts (16-64 MiB) get a dedicated 128MB ceiling.
+	@upload_parts path_regexp ^/api/v1/uploads/[^/]+/parts/[0-9]+$
+	handle @upload_parts {
+		request_body {
+			max_size 128MB
+		}
+		reverse_proxy api:8000 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# WebSocket and standard API proxy to internal FastAPI service
+	handle /api/* {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy api:8000 {
+			flush_interval -1
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Frontend SPA (served by internal nginx container)
+	handle {
+		reverse_proxy frontend:80
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
