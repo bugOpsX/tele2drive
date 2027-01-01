@@ -48,92 +48,90 @@ export function AuthPage({ mode, onSuccess }: AuthPageProps) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-            <HardDrive className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">Telegram Drive</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {isSetup ? "Initial owner account setup" : "Sign in to your personal cloud"}
-            </p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950"
-              placeholder="owner@example.com"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              autoComplete={isSetup ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950"
-              placeholder={isSetup ? "Minimum 12 characters" : "Enter password"}
-            />
-          </div>
-
-          {isSetup && (
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-md">
+        <div className="td-card p-8 shadow-pop">
+          <div className="mb-7 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand text-brand-fg shadow-card">
+              <HardDrive className="h-5 w-5" />
+            </div>
             <div>
-              <label
-                htmlFor="confirm-password"
-                className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
-              >
-                Confirm Password
+              <h1 className="text-xl font-semibold tracking-tight text-ink">Telegram Drive</h1>
+              <p className="text-xs text-muted">
+                {isSetup ? "Initialize your private owner account" : "Sign in to your personal cloud vault"}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label htmlFor="email" className="td-label">
+                Email
               </label>
               <input
-                id="confirm-password"
-                type="password"
+                id="email"
+                type="email"
                 required
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-700 dark:bg-slate-950"
-                placeholder="Re-enter password"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="td-input"
+                placeholder="owner@example.com"
               />
             </div>
-          )}
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-            >
-              {error}
+            <div>
+              <label htmlFor="password" className="td-label">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                required
+                autoComplete={isSetup ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="td-input"
+                placeholder={isSetup ? "Minimum 12 characters" : "Enter your password"}
+              />
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sky-700 disabled:opacity-60"
-          >
-            <Lock className="h-4 w-4" />
-            {submitting ? "Please wait..." : isSetup ? "Create Owner Account" : "Sign In"}
-          </button>
-        </form>
+            {isSetup && (
+              <div>
+                <label htmlFor="confirm-password" className="td-label">
+                  Confirm Password
+                </label>
+                <input
+                  id="confirm-password"
+                  type="password"
+                  required
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="td-input"
+                  placeholder="Re-enter password"
+                />
+              </div>
+            )}
+
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-sm text-danger"
+              >
+                {error}
+              </div>
+            )}
+
+            <button type="submit" disabled={submitting} className="td-btn-primary mt-2 w-full py-2.5">
+              <Lock className="h-4 w-4" />
+              {submitting ? "Please wait…" : isSetup ? "Create Owner Account" : "Sign In"}
+            </button>
+          </form>
+        </div>
+        <p className="mt-4 text-center text-xs text-muted">
+          Self-hosted · End-to-end SHA-256 verified · Encrypted Telegram sessions
+        </p>
       </div>
     </div>
   );

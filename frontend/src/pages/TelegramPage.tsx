@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, RefreshCw, Send, ShieldAlert, Unplug } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { ApiError } from "../api/client";
-import { StorageChannelsPanel } from "../components/StorageChannelsPanel";
 import {
   disconnectTelegram,
   fetchTelegramStatus,
@@ -11,6 +10,7 @@ import {
   verifyTelegram2FA,
   verifyTelegramCode,
 } from "../api/telegram";
+import { StorageChannelsPanel } from "../components/StorageChannelsPanel";
 
 function formatBytes(bytes: number): string {
   const gib = bytes / (1024 * 1024 * 1024);
@@ -111,7 +111,7 @@ export function TelegramPage() {
   }
 
   if (isLoading) {
-    return <p className="text-sm text-slate-500">Loading Telegram connection status...</p>;
+    return <p className="text-sm text-muted">Loading Telegram connection status…</p>;
   }
 
   const stage = status?.login_stage ?? "none";
@@ -119,21 +119,24 @@ export function TelegramPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Telegram Connection</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-xs font-semibold uppercase tracking-wider text-brand">System</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Telegram Connection</h1>
+        <p className="mt-1 text-sm text-muted">
           Connect your personal Telegram account via MTProto. API credentials and encrypted sessions stay strictly server-side.
         </p>
       </div>
 
       {!status?.configured && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+        <div className="flex items-start gap-3 rounded-2xl border border-warm/30 bg-warm-soft p-4 text-sm text-ink">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warm" />
           <div>
-            <p className="font-medium">Server-side Telegram credentials not configured</p>
-            <p className="mt-1 text-xs opacity-90">
-              Set <code>TELEGRAM_API_ID</code>, <code>TELEGRAM_API_HASH</code>, and a valid base64 32-byte{" "}
-              <code>SESSION_ENCRYPTION_KEY</code> in your server <code>.env</code> file, then restart <code>api</code> and{" "}
-              <code>worker</code>.
+            <p className="font-semibold">Server-side Telegram credentials not configured</p>
+            <p className="mt-1 text-xs text-muted">
+              Set <code className="font-mono text-ink">TELEGRAM_API_ID</code>,{" "}
+              <code className="font-mono text-ink">TELEGRAM_API_HASH</code>, and a base64 32-byte{" "}
+              <code className="font-mono text-ink">SESSION_ENCRYPTION_KEY</code> in your server{" "}
+              <code className="font-mono text-ink">.env</code> file, then restart <code className="font-mono text-ink">api</code>{" "}
+              and <code className="font-mono text-ink">worker</code>.
             </p>
           </div>
         </div>
@@ -144,8 +147,8 @@ export function TelegramPage() {
           role="alert"
           className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.kind === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300"
-              : "border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300"
+              ? "border-ok/25 bg-ok-soft text-ok"
+              : "border-danger/25 bg-danger-soft text-danger"
           }`}
         >
           {feedback.text}
@@ -154,65 +157,67 @@ export function TelegramPage() {
 
       {status?.connected && status.account ? (
         <div className="space-y-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              <h2 className="text-base font-medium">Account Connected</h2>
-              {status.account.is_premium && (
-                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-medium text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300">
-                  Premium
-                </span>
-              )}
+          <div className="td-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ok-soft text-ok">
+                  <CheckCircle2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold text-ink">Account Connected</h2>
+                  <p className="text-xs text-muted">Encrypted session stored at rest (AES-256-GCM)</p>
+                </div>
+                {status.account.is_premium && (
+                  <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">
+                    Premium
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={handleRefreshLimits}
+                  className="td-btn-secondary px-3 py-1.5 text-xs"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh Limits
+                </button>
+                <button type="button" disabled={busy} onClick={handleDisconnect} className="td-btn-danger">
+                  <Unplug className="h-3.5 w-3.5" />
+                  Disconnect
+                </button>
+              </div>
             </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleRefreshLimits}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:hover:bg-slate-800"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Refresh Limits
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleDisconnect}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-60 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-              >
-                <Unplug className="h-3.5 w-3.5" />
-                Disconnect
-              </button>
-            </div>
-          </div>
 
-          <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Phone</dt>
-              <dd className="mt-1 text-sm font-semibold">{status.account.phone_masked}</dd>
-            </div>
-            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Username / ID</dt>
-              <dd className="mt-1 text-sm font-semibold">
-                {status.account.username ? `@${status.account.username}` : status.account.tg_user_id}
-              </dd>
-            </div>
-            <div className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950/60">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Detected Upload Limit</dt>
-              <dd className="mt-1 text-sm font-semibold">{formatBytes(status.account.max_upload_bytes)} / file</dd>
-            </div>
-          </dl>
+            <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-line/70 bg-surface-subtle p-3.5">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Phone</dt>
+                <dd className="mt-1 font-mono text-sm font-medium text-ink">{status.account.phone_masked}</dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-surface-subtle p-3.5">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Username / ID</dt>
+                <dd className="mt-1 font-mono text-sm font-medium text-ink">
+                  {status.account.username ? `@${status.account.username}` : status.account.tg_user_id}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-line/70 bg-surface-subtle p-3.5">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">Detected Upload Limit</dt>
+                <dd className="mt-1 font-mono text-sm font-medium text-ink">
+                  {formatBytes(status.account.max_upload_bytes)} / file
+                </dd>
+              </div>
+            </dl>
           </div>
           <StorageChannelsPanel />
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="td-card p-6">
           {stage === "none" && (
             <form onSubmit={handleStart} className="max-w-md space-y-4">
-              <h2 className="text-base font-medium">Step 1: Enter Phone Number</h2>
+              <h2 className="text-base font-semibold text-ink">Step 1 · Enter Phone Number</h2>
               <div>
-                <label htmlFor="tg-phone" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                <label htmlFor="tg-phone" className="td-label">
                   Phone Number (E.164 format)
                 </label>
                 <input
@@ -222,14 +227,10 @@ export function TelegramPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+15551234567"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  className="td-input font-mono"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={busy || !status?.configured}
-                className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-60"
-              >
+              <button type="submit" disabled={busy || !status?.configured} className="td-btn-primary">
                 <Send className="h-4 w-4" />
                 Send Login Code
               </button>
@@ -238,9 +239,9 @@ export function TelegramPage() {
 
           {stage === "awaiting_code" && (
             <form onSubmit={handleVerifyCode} className="max-w-md space-y-4">
-              <h2 className="text-base font-medium">Step 2: Enter Telegram Code</h2>
+              <h2 className="text-base font-semibold text-ink">Step 2 · Enter Telegram Code</h2>
               <div>
-                <label htmlFor="tg-code" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                <label htmlFor="tg-code" className="td-label">
                   Verification Code (OTP)
                 </label>
                 <input
@@ -251,14 +252,10 @@ export function TelegramPage() {
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="12345"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  className="td-input font-mono"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={busy}
-                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-60"
-              >
+              <button type="submit" disabled={busy} className="td-btn-primary">
                 Verify Code
               </button>
             </form>
@@ -267,11 +264,11 @@ export function TelegramPage() {
           {stage === "awaiting_2fa" && (
             <form onSubmit={handleVerify2FA} className="max-w-md space-y-4">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="h-5 w-5 text-sky-600 dark:text-sky-400" />
-                <h2 className="text-base font-medium">Step 3: Two-Factor Authentication</h2>
+                <ShieldAlert className="h-5 w-5 text-brand" />
+                <h2 className="text-base font-semibold text-ink">Step 3 · Two-Factor Authentication</h2>
               </div>
               <div>
-                <label htmlFor="tg-2fa" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+                <label htmlFor="tg-2fa" className="td-label">
                   Telegram Cloud Password
                 </label>
                 <input
@@ -281,14 +278,10 @@ export function TelegramPage() {
                   value={password2fa}
                   onChange={(e) => setPassword2fa(e.target.value)}
                   placeholder="Enter your 2FA password"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                  className="td-input"
                 />
               </div>
-              <button
-                type="submit"
-                disabled={busy}
-                className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-60"
-              >
+              <button type="submit" disabled={busy} className="td-btn-primary">
                 Complete Connection
               </button>
             </form>

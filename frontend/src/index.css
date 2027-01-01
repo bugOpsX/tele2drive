@@ -3,5 +3,84 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  /* Editorial Alabaster & Forest Pine */
+  --c-canvas: 246 245 241;          /* #F6F5F1 */
+  --c-rail: 239 238 233;            /* #EFEEE9 */
+  --c-surface: 255 255 255;         /* #FFFFFF */
+  --c-surface-subtle: 249 248 245;  /* #F9F8F5 */
+  --c-line: 229 227 220;            /* #E5E3DC */
+  --c-ink: 24 24 22;                /* #181816 */
+  --c-muted: 99 97 89;              /* #636159 */
+  --c-brand: 27 94 75;              /* #1B5E4B Forest Pine */
+  --c-brand-hover: 21 75 60;        /* #154B3C */
+  --c-brand-soft: 231 241 237;      /* #E7F1ED */
+  --c-brand-fg: 255 255 255;
+  --c-warm: 180 105 30;             /* #B4691E Burnished Amber */
+  --c-warm-soft: 250 240 228;       /* #FAF0E4 */
+  --c-danger: 180 35 24;            /* #B42318 Brick Red */
+  --c-danger-soft: 253 241 240;     /* #FDF1F0 */
+  --c-ok: 22 101 52;                /* #166534 Moss Green */
+  --c-ok-soft: 234 245 238;         /* #EAF5EE */
+}
+
+.dark {
+  color-scheme: dark;
+  /* Obsidian Olive & Sage Emerald */
+  --c-canvas: 18 19 17;             /* #121311 */
+  --c-rail: 21 23 20;               /* #151714 */
+  --c-surface: 26 28 25;            /* #1A1C19 */
+  --c-surface-subtle: 32 35 31;     /* #20231F */
+  --c-line: 43 46 41;               /* #2B2E29 */
+  --c-ink: 242 241 236;             /* #F2F1EC */
+  --c-muted: 155 154 146;           /* #9B9A92 */
+  --c-brand: 63 163 130;            /* #3FA382 Sage Emerald */
+  --c-brand-hover: 82 184 149;      /* #52B895 */
+  --c-brand-soft: 24 43 36;         /* #182B24 */
+  --c-brand-fg: 15 20 17;
+  --c-warm: 226 155 71;             /* #E29B47 */
+  --c-warm-soft: 42 33 22;          /* #2A2116 */
+  --c-danger: 240 106 96;           /* #F06A60 */
+  --c-danger-soft: 45 27 26;        /* #2D1B1A */
+  --c-ok: 74 194 126;               /* #4AC27E */
+  --c-ok-soft: 22 41 29;            /* #16291D */
+}
+
+@layer components {
+  .td-card {
+    @apply rounded-2xl border border-line bg-surface shadow-card;
+  }
+
+  .td-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-medium text-brand-fg transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .td-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .td-btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-xl border border-danger/25 bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:border-danger/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/30 disabled:opacity-55;
+  }
+
+  .td-input {
+    @apply w-full rounded-xl border border-line bg-surface-subtle px-3.5 py-2 text-sm text-ink placeholder:text-muted/70 outline-none transition-colors focus:border-brand focus:bg-surface focus:ring-2 focus:ring-brand/15;
+  }
+
+  .td-label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-muted;
+  }
+}
+
+/* Subtle custom scrollbars */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--c-line));
+  border-radius: 9999px;
 }

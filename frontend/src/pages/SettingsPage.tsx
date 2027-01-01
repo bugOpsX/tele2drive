@@ -79,30 +79,28 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-xs font-semibold uppercase tracking-wider text-brand">System</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Settings</h1>
+        <p className="mt-1 text-sm text-muted">
           Storage defaults, account security, and recent audit activity.
         </p>
       </div>
 
-      <form
-        onSubmit={handleSaveSettings}
-        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
-        <h2 className="text-base font-medium">Storage & Worker Preferences</h2>
+      <form onSubmit={handleSaveSettings} className="td-card p-6">
+        <h2 className="text-base font-semibold text-ink">Storage & Worker Preferences</h2>
         {isLoading ? (
-          <p className="mt-3 text-sm text-slate-500">Loading settings...</p>
+          <p className="mt-3 text-sm text-muted">Loading settings…</p>
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label htmlFor="chunk-size" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
-                Telegram Split Chunk Size (MiB)
+              <label htmlFor="chunk-size" className="td-label">
+                Split Chunk Size (MiB)
               </label>
               <select
                 id="chunk-size"
                 value={chunkMiB}
                 onChange={(e) => setChunkMiB(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="td-input"
               >
                 {CHUNK_OPTIONS_MIB.map((mb) => (
                   <option key={mb} value={mb}>
@@ -112,8 +110,8 @@ export function SettingsPage() {
               </select>
             </div>
             <div>
-              <label htmlFor="retention" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
-                Staging Retention (minutes)
+              <label htmlFor="retention" className="td-label">
+                Staging Retention (min)
               </label>
               <input
                 id="retention"
@@ -122,11 +120,11 @@ export function SettingsPage() {
                 max={1440}
                 value={retentionMinutes}
                 onChange={(e) => setRetentionMinutes(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="td-input font-mono"
               />
             </div>
             <div>
-              <label htmlFor="concurrency" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+              <label htmlFor="concurrency" className="td-label">
                 Max Concurrent Transfers
               </label>
               <input
@@ -136,31 +134,24 @@ export function SettingsPage() {
                 max={5}
                 value={maxConcurrent}
                 onChange={(e) => setMaxConcurrent(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="td-input font-mono"
               />
             </div>
           </div>
         )}
-        <div className="mt-4 flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={saveSettingsMutation.isPending}
-            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700 disabled:opacity-60"
-          >
+        <div className="mt-5 flex items-center gap-3">
+          <button type="submit" disabled={saveSettingsMutation.isPending} className="td-btn-primary">
             Save Preferences
           </button>
-          {settingsMsg && <span className="text-sm text-slate-600 dark:text-slate-300">{settingsMsg}</span>}
+          {settingsMsg && <span className="text-sm text-muted">{settingsMsg}</span>}
         </div>
       </form>
 
-      <form
-        onSubmit={handleChangePassword}
-        className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
-        <h2 className="text-base font-medium">Change Password</h2>
+      <form onSubmit={handleChangePassword} className="td-card p-6">
+        <h2 className="text-base font-semibold text-ink">Change Password</h2>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="cur-pw" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label htmlFor="cur-pw" className="td-label">
               Current Password
             </label>
             <input
@@ -170,11 +161,11 @@ export function SettingsPage() {
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="td-input"
             />
           </div>
           <div>
-            <label htmlFor="new-pw" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">
+            <label htmlFor="new-pw" className="td-label">
               New Password (min 12 chars)
             </label>
             <input
@@ -184,53 +175,48 @@ export function SettingsPage() {
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="td-input"
             />
           </div>
         </div>
-        <div className="mt-4 flex items-center gap-3">
-          <button
-            type="submit"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
-          >
+        <div className="mt-5 flex items-center gap-3">
+          <button type="submit" className="td-btn-secondary border-ink/20 bg-ink text-canvas hover:bg-ink/90">
             Update Password
           </button>
           {passwordMsg && (
-            <span
-              className={`text-sm ${
-                passwordMsg.kind === "ok"
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : "text-red-700 dark:text-red-400"
-              }`}
-            >
+            <span className={`text-sm ${passwordMsg.kind === "ok" ? "text-ok" : "text-danger"}`}>
               {passwordMsg.text}
             </span>
           )}
         </div>
       </form>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-base font-medium">Recent Security & Activity Log</h2>
-        <div className="mt-3 overflow-x-auto">
+      <div className="td-card overflow-hidden">
+        <div className="border-b border-line px-6 py-4">
+          <h2 className="text-base font-semibold text-ink">Recent Security & Activity Log</h2>
+        </div>
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
-                <th className="py-2 pr-4">Action</th>
-                <th className="py-2 pr-4">IP</th>
-                <th className="py-2">Time</th>
+              <tr className="border-b border-line bg-surface-subtle/60 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                <th className="px-6 py-3">Action</th>
+                <th className="px-4 py-3">IP</th>
+                <th className="px-6 py-3 text-right">Time</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line/60">
               {(auditLogs ?? []).map((entry) => (
-                <tr key={entry.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800/60">
-                  <td className="py-2 pr-4 font-mono text-xs">{entry.action}</td>
-                  <td className="py-2 pr-4 text-xs text-slate-500">{entry.ip_address ?? "—"}</td>
-                  <td className="py-2 text-xs text-slate-500">{new Date(entry.created_at).toLocaleString()}</td>
+                <tr key={entry.id} className="transition-colors hover:bg-surface-subtle/60">
+                  <td className="px-6 py-3 font-mono text-xs text-ink">{entry.action}</td>
+                  <td className="px-4 py-3 font-mono text-xs text-muted">{entry.ip_address ?? "—"}</td>
+                  <td className="px-6 py-3 text-right text-xs text-muted">
+                    {new Date(entry.created_at).toLocaleString()}
+                  </td>
                 </tr>
               ))}
               {auditLogs && auditLogs.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-4 text-center text-xs text-slate-500">
+                  <td colSpan={3} className="px-6 py-8 text-center text-xs text-muted">
                     No activity recorded yet.
                   </td>
                 </tr>

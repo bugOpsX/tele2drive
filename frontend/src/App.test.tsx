@@ -137,7 +137,7 @@ describe("App auth gating and shell", () => {
     renderApp();
 
     await waitFor(() => {
-      expect(screen.getByText("Telegram Drive")).toBeInTheDocument();
+      expect(screen.getAllByText("Telegram Drive").length).toBeGreaterThan(0);
       expect(screen.getByRole("link", { name: /My Files/i })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: /Telegram Connection/i })).toBeInTheDocument();
       expect(screen.getByText("Operational")).toBeInTheDocument();
